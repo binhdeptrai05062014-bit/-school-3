@@ -1,0 +1,9 @@
+// При публикации новой версии меняйте CACHE.
+const CACHE='school-3-v1';
+const FILES=['./','./index.html','./style.css','./app.js','./core.js','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(FILES))));
+self.addEventListener('activate',event=>event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('school-3-')&&key!==CACHE)await caches.delete(key);await self.clients.claim();})()));
+self.addEventListener('message',event=>{if(event.data?.type==='SKIP_WAITING')self.skipWaiting();});
+self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;event.respondWith((async()=>{const cache=await caches.open(CACHE);const cached=await cache.match(event.request,{ignoreSearch:true});if(cached)return cached;try{return await fetch(event.request);}catch(error){if(event.request.mode==='navigate')return cache.match('./index.html');throw error;}})());});
+self.addEventListener('push',event=>event.waitUntil((async()=>{let data={body:'Откройте школьное расписание.',id:'school'};try{data={...data,...event.data.json()};}catch{}await self.registration.showNotification('School 3.0',{body:String(data.body),icon:'./icon-192.png',badge:'./icon-192.png',tag:String(data.id),data:{url:self.registration.scope}});})()));
+self.addEventListener('notificationclick',event=>{event.notification.close();event.waitUntil((async()=>{const clients=await self.clients.matchAll({type:'window',includeUncontrolled:true});for(const client of clients){if(client.url.startsWith(self.registration.scope)){await client.focus();return;}}await self.clients.openWindow(self.registration.scope);})());});
